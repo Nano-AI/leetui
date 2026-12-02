@@ -60,6 +60,7 @@ func (m Model) handleAuthVerified(msg authVerifiedMsg) (tea.Model, tea.Cmd) {
 	m.importedFrom = ""
 	m.client.SetCredentials(creds)
 	m.username, m.premium = msg.status.Username, msg.status.IsPremium
+	m.dropNotes()
 
 	return m.closeAuth(), tea.Batch(
 		m.loadAccount(),

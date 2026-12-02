@@ -140,7 +140,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// nothing about whether LeetCode still honours it.
 		m.importedFrom = msg.from.Label()
 		m.authVerify = true
-		return m, verifyCredentials(msg.creds, authSourceImport)
+		return m, m.verifyCredentials(msg.creds, authSourceImport)
 
 	case authVerifiedMsg:
 		return m.handleAuthVerified(msg)

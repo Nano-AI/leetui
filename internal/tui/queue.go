@@ -68,6 +68,17 @@ func (m Model) viewQueue(w, h int) string {
 			b.WriteString("\n")
 			rows++
 		}
+
+		if s.Note == "" {
+			continue
+		}
+		for _, line := range wrapPlain(s.Note, f.InnerWidth()-6) {
+			if rows >= f.InnerHeight() {
+				break
+			}
+			b.WriteString("     " + theme.Body.Render(line) + "\n")
+			rows++
+		}
 	}
 	return f.Render(b.String())
 }

@@ -150,6 +150,7 @@ type (
 		flapID    int
 		judgement leetcode.Judgement
 		err       error
+		submitted bool
 	}
 
 	// syncProgressMsg is one update from the sync worker.

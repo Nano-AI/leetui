@@ -58,10 +58,25 @@ func judgeSummary(j leetcode.Judgement) string {
 	}
 }
 
+const (
+	signedOutStatus = "Not submitted - you are signed out. Press a to sign in, then s to submit."
+	signedOutNote   = "Nothing was sent. LeetCode only judges answers from a signed-in account. " +
+		"Press a to sign in, then s to submit again."
+
+	sessionExpiredStatus = "Not submitted - your LeetCode session expired. Press a to sign in again, then s to submit."
+	sessionExpiredNote   = "Your LeetCode session expired, so the answer was not submitted. " +
+		"Press a to sign in again, then s to submit."
+)
+
+func verdictUnreadHint(err error) string {
+	return "Submitted, but the verdict could not be read (" + err.Error() + "). " +
+		"Check leetcode.com before submitting again."
+}
+
 func judgeErrorHint(err error) string {
 	switch {
 	case errors.Is(err, leetcode.ErrSessionExpired):
-		return "Session expired. Press a to sign in again, then submit."
+		return sessionExpiredStatus
 	case errors.Is(err, leetcode.ErrRateLimited):
 		return "LeetCode is rate limiting. Wait a moment and submit again."
 	default:

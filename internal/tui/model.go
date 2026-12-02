@@ -130,6 +130,7 @@ type Model struct {
 	authReveal bool // unmasked, so a bad paste can actually be seen
 	authVerify bool // a check against LeetCode is in flight
 	authErr    string
+	authReturn mode
 	browsers   []auth.Browser
 	browserIdx int    // highlighted row in the browser list
 	importing  string // label of the browser currently being read, if any
@@ -219,6 +220,7 @@ type queueItem struct {
 	ProblemID int
 	Lang      string
 	Verdict   theme.Verdict
+	Note      string
 	flap      components.Flap
 
 	// What the judge said, kept so the row can show it once the flap settles.

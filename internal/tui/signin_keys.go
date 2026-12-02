@@ -44,6 +44,7 @@ func authFieldForFocus(focus int) (int, bool) {
 // and typing two cookies by hand is not. With no browsers detected the list is not worth
 // a stop on the ring, so focus starts in the first field.
 func (m Model) beginAuth() (Model, tea.Cmd) {
+	m.authReturn = m.mode
 	m.mode = modeAuth
 	m.authErr = ""
 	m.importing = ""
@@ -95,7 +96,7 @@ func (m Model) moveAuthFocus(delta int) Model {
 
 // closeAuth abandons sign-in, clearing both secrets out of memory on the way.
 func (m Model) closeAuth() Model {
-	m.mode = modeBoard
+	m.mode = m.authReturn
 	m.authErr = ""
 	m.authVerify = false
 	m.authReveal = false
@@ -246,5 +247,5 @@ func (m Model) submitAuth() (tea.Model, tea.Cmd) {
 
 	m.authErr = ""
 	m.authVerify = true
-	return m, verifyCredentials(creds, authSourcePaste)
+	return m, m.verifyCredentials(creds, authSourcePaste)
 }
