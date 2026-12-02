@@ -228,7 +228,7 @@ func contestSubmit(a *app, contest, problem, langFlag string) (int, error) {
 		return exitProblem, fmt.Errorf("usage: leetui contest submit <contest> [problem]")
 	}
 	if !a.client.Authenticated() {
-		return exitProblem, fmt.Errorf("not signed in; open leetui and press a")
+		return exitProblem, errSignedOut
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
@@ -264,7 +264,7 @@ func contestSubmit(a *app, contest, problem, langFlag string) (int, error) {
 
 	d, err := a.sync.ContestDetail(ctx, contest, slug)
 	if err != nil {
-		return exitProblem, err
+		return exitProblem, notSubmitted(err)
 	}
 	l, err := a.language(langFlag, problem)
 	if err != nil {
@@ -289,11 +289,11 @@ func contestSubmit(a *app, contest, problem, langFlag string) (int, error) {
 		Slug: slug, QuestionID: target.QuestionID, Lang: l.Slug, Code: code,
 	})
 	if err != nil {
-		return exitProblem, err
+		return exitProblem, notSubmitted(err)
 	}
 	j, err := a.client.Poll(ctx, id, nil)
 	if err != nil {
-		return exitProblem, err
+		return exitProblem, verdictUnread(err)
 	}
 	exit := reportJudgement(os.Stdout, j)
 
@@ -333,8 +333,8 @@ func warnUnregistered(ctx context.Context, a *app, c store.Contest) {
 	}
 	if errors.Is(err, leetcode.ErrSessionExpired) || !st.IsSignedIn {
 		fmt.Fprintf(os.Stderr,
-			"\n  NOT SIGNED IN — the stored session is expired.\n"+
-				"  Nothing can be submitted until you sign in again: open leetui and press a.\n"+
+			"\n  NOT SIGNED IN - the stored session is expired.\n"+
+				"  Nothing can be submitted until you sign in again: run \"leetui login\".\n"+
 				"  Registration cannot be checked until then.\n\n")
 		return
 	}

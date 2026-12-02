@@ -33,7 +33,7 @@ func runSubmit(a *app, args []string) (int, error) {
 	arg := first(rest)
 
 	if !a.client.Authenticated() {
-		return exitProblem, fmt.Errorf("not signed in; open leetui and press a")
+		return exitProblem, errSignedOut
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
@@ -41,7 +41,7 @@ func runSubmit(a *app, args []string) (int, error) {
 
 	d, err := a.problem(ctx, arg)
 	if err != nil {
-		return exitProblem, err
+		return exitProblem, notSubmitted(err)
 	}
 	l, err := a.language(*lang, arg)
 	if err != nil {
@@ -77,12 +77,12 @@ func runSubmit(a *app, args []string) (int, error) {
 		Slug: d.Slug, QuestionID: d.QuestionID, Lang: l.Slug, Code: code,
 	})
 	if err != nil {
-		return exitProblem, err
+		return exitProblem, notSubmitted(err)
 	}
 
 	j, err := a.client.Poll(ctx, id, nil)
 	if err != nil {
-		return exitProblem, err
+		return exitProblem, verdictUnread(err)
 	}
 	exit := reportJudgement(os.Stdout, j)
 
@@ -90,6 +90,20 @@ func runSubmit(a *app, args []string) (int, error) {
 		commitAccepted(a, d, l, j, out)
 	}
 	return exit, nil
+}
+
+var errSignedOut = errors.New("not submitted: you are signed out. " +
+	`LeetCode only judges answers from a signed-in account. Run "leetui login", then submit again.`)
+
+func notSubmitted(err error) error {
+	if errors.Is(err, leetcode.ErrSessionExpired) {
+		return errors.New(`not submitted: your LeetCode session expired. Run "leetui login", then submit again.`)
+	}
+	return err
+}
+
+func verdictUnread(err error) error {
+	return fmt.Errorf("submitted, but the verdict could not be read: %w; check leetcode.com before submitting again", err)
 }
 
 // commitAccepted records an accepted solution in the workspace repository (D-011).

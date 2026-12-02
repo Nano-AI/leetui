@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/zalando/go-keyring"
 
 	"github.com/Nano-AI/leetui/internal/config"
 	"github.com/Nano-AI/leetui/internal/leetcode"
@@ -18,6 +20,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 )
+
+func TestMain(m *testing.M) {
+	keyring.MockInit()
+	os.Exit(m.Run())
+}
 
 // newTestModel builds a model backed by a real store seeded with sample problems, so
 // the render path exercises the same code as production.

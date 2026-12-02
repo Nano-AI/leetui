@@ -96,26 +96,38 @@ func (m Model) startSubmit() (tea.Model, tea.Cmd) {
 		return m, bail
 	}
 	if !m.client.Authenticated() {
-		return m, status("Sign in first — press a.", true)
+		m.pushQueue(d, lang, "signed out", signedOutNote)
+		return m, status(signedOutStatus, true)
 	}
 
+	flapID := m.pushQueue(d, lang, theme.Pending.Text(), "")
+	return m, tea.Batch(
+		m.submitCmd(d, lang, flapID),
+		status("Submitted "+d.Title+" as "+lang.Display+"…", false),
+	)
+}
+
+func (m *Model) pushQueue(d *store.Detail, lang runner.Lang, flapText, note string) int {
 	m.enterProblem()
-	// The pane now belongs to the queue: the user asked for a verdict, and a run
-	// result from a minute ago would sit on top of it and look like nothing happened.
 	m.queueOnTop = true
 
-	flap := components.NewFlap(m.nextFlapID, theme.Display(theme.Pending.Text()), theme.Amber)
+	flap := components.NewFlap(m.nextFlapID, theme.Display(flapText), theme.Amber)
 	m.nextFlapID++
 
-	m.queue = append([]queueItem{{
-		ProblemID: d.NumericID, Lang: lang.Slug, Verdict: theme.Pending, flap: flap,
-	}}, m.queue...)
+	m.dropNotes()
+	m.queue = append([]queueItem{{ProblemID: d.NumericID, Lang: lang.Slug, Note: note, flap: flap}}, m.queue...)
 	if len(m.queue) > 8 {
 		m.queue = m.queue[:8]
 	}
+	return flap.ID
+}
 
-	return m, tea.Batch(
-		m.submitCmd(d, lang, flap.ID),
-		status("Submitted "+d.Title+" as "+lang.Display+"…", false),
-	)
+func (m *Model) dropNotes() {
+	var kept []queueItem
+	for _, q := range m.queue {
+		if q.Note == "" {
+			kept = append(kept, q)
+		}
+	}
+	m.queue = kept
 }

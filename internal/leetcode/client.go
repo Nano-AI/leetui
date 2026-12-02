@@ -99,3 +99,9 @@ func (c *Client) Username() string { return c.creds.Username }
 
 // SetCredentials swaps the session in place, for re-auth without rebuilding the client.
 func (c *Client) SetCredentials(cr auth.Credentials) { c.creds = cr }
+
+func (c *Client) WithSession(cr auth.Credentials) *Client {
+	session := *c
+	session.creds = cr
+	return &session
+}

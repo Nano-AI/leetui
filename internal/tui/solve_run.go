@@ -95,7 +95,7 @@ func (m Model) submitCmd(d *store.Detail, lang runner.Lang, flapID int) tea.Cmd 
 		}
 
 		j, err := client.Poll(ctx, id, nil)
-		return judgeMsg{flapID: flapID, judgement: j, err: err}
+		return judgeMsg{flapID: flapID, judgement: j, err: err, submitted: true}
 	}
 }
 

@@ -9,7 +9,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/Nano-AI/leetui/internal/auth"
-	"github.com/Nano-AI/leetui/internal/leetcode"
 	"github.com/Nano-AI/leetui/internal/render"
 	"github.com/Nano-AI/leetui/internal/store"
 )
@@ -193,12 +192,12 @@ const (
 // It builds a throwaway client rather than calling SetCredentials on the live one, so
 // an unverified session never becomes the one the rest of the app is using. If the
 // check fails, there is nothing to roll back.
-func verifyCredentials(c auth.Credentials, src authSource) tea.Cmd {
+func (m Model) verifyCredentials(c auth.Credentials, src authSource) tea.Cmd {
+	cl := m.client.WithSession(c)
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), authVerifyTimeout)
 		defer cancel()
 
-		cl := leetcode.New(leetcode.WithCredentials(c))
 		st, err := cl.Status(ctx)
 		return authVerifiedMsg{creds: c, source: src, status: st, err: err}
 	}

@@ -24,9 +24,17 @@ func (m Model) handleJudgement(msg judgeMsg) (tea.Model, tea.Cmd) {
 		if m.queue[i].flap.ID != msg.flapID {
 			continue
 		}
+		if msg.err != nil && msg.submitted {
+			cmd := m.queue[i].flap.FlipTo(theme.Display("verdict unknown"), theme.Amber)
+			return m, tea.Batch(cmd, status(verdictUnreadHint(msg.err), true))
+		}
 		if msg.err != nil {
-			m.queue[i].Verdict = theme.RuntimeError
-			cmd := m.queue[i].flap.FlipTo(theme.Display("failed"), theme.WA)
+			flapText, color := "failed", theme.WA
+			if errors.Is(msg.err, leetcode.ErrSessionExpired) {
+				flapText, color = "session expired", theme.Amber
+				m.queue[i].Note = sessionExpiredNote
+			}
+			cmd := m.queue[i].flap.FlipTo(theme.Display(flapText), color)
 			return m, tea.Batch(cmd, status(judgeErrorHint(msg.err), true))
 		}
 
