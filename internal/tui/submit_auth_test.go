@@ -1,12 +1,15 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"sync"
 	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/Nano-AI/leetui/internal/auth"
 	"github.com/Nano-AI/leetui/internal/leetcode"
@@ -146,5 +149,58 @@ func TestExpiredSessionSubmitSaysToSignInAgain(t *testing.T) {
 		if !strings.Contains(view, want) {
 			t.Errorf("view does not show %q:\n%s", want, view)
 		}
+	}
+}
+
+func TestVerdictIsRecordedOnTheSubmittedProblem(t *testing.T) {
+	fake := &fakeLeetCode{submitStatus: http.StatusOK}
+	m := bootOnTwoSum(t, fake, auth.Credentials{Session: testSession, CSRF: testCSRF})
+	ctx := context.Background()
+
+	twoSum := seedProblems()[0]
+	twoSum.Status = leetcode.StatusNone
+	if err := m.store.UpsertSummaries(ctx, []leetcode.ProblemSummary{twoSum}); err != nil {
+		t.Fatal(err)
+	}
+	m = drive(t, m, m.queryRows()())
+	if err := m.store.SetDetail(ctx, &leetcode.Problem{
+		QuestionID: "42", FrontendID: "42", Title: "Trapping Rain Water", Slug: "trapping-rain-water",
+		Content: "<p>Compute how much water it can trap.</p>",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	next, submit := m.Update(key("s"))
+	m = next.(Model)
+	var judged tea.Msg
+	for _, msg := range gather([]tea.Cmd{submit}, awaitBudget, isMsg[judgeMsg]) {
+		if _, ok := msg.(judgeMsg); ok {
+			judged = msg
+		}
+	}
+	if judged == nil {
+		t.Fatal("submitting two-sum produced no verdict")
+	}
+
+	m = drive(t, m, key("esc"), key("down"))
+	if m.detail == nil || m.detail.Slug != "trapping-rain-water" {
+		t.Fatalf("cursor did not move on to trapping-rain-water: detail %+v", m.detail)
+	}
+	m = drive(t, m, judged)
+
+	for slug, want := range map[string]leetcode.Status{
+		"two-sum":             leetcode.StatusAccepted,
+		"trapping-rain-water": leetcode.StatusNone,
+	} {
+		d, err := m.store.Get(ctx, slug)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if leetcode.Status(d.Status) != want {
+			t.Errorf("%s status = %q, want %q", slug, d.Status, want)
+		}
+	}
+	if row := m.rows[0]; row.Slug != "two-sum" || leetcode.Status(row.Status) != leetcode.StatusAccepted {
+		t.Errorf("board row %s still shows status %q after the verdict", row.Slug, row.Status)
 	}
 }

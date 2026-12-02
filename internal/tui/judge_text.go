@@ -8,16 +8,12 @@ import (
 	"github.com/Nano-AI/leetui/internal/leetcode"
 )
 
-// judgeSummary phrases a verdict for the status line.
-//
-// It uses LeetCode's own wording for the verdict, then adds the one number that matters
-// for that outcome: percentile when accepted, which case failed when not.
 func judgeSummary(j leetcode.Judgement) string {
 	switch {
 	case j.Accepted():
 		s := "Accepted"
 		if j.Runtime != "" {
-			s += fmt.Sprintf(" — %s", j.Runtime)
+			s += fmt.Sprintf(" - %s", j.Runtime)
 		}
 		if j.RuntimePercentile > 0 {
 			s += fmt.Sprintf(", beats %.1f%%", j.RuntimePercentile)
@@ -41,7 +37,7 @@ func judgeSummary(j leetcode.Judgement) string {
 	case j.StatusCode == leetcode.VerdictWrongAnswer:
 		s := "Wrong answer"
 		if j.TotalTestcases > 0 {
-			s += fmt.Sprintf(" — %d of %d cases passed", j.TotalCorrect, j.TotalTestcases)
+			s += fmt.Sprintf(" - %d of %d cases passed", j.TotalCorrect, j.TotalTestcases)
 		}
 		if j.LastTestcase != "" {
 			s += fmt.Sprintf(", failed on %s", strings.ReplaceAll(j.LastTestcase, "\n", " "))
@@ -50,8 +46,6 @@ func judgeSummary(j leetcode.Judgement) string {
 
 	default:
 		if j.StatusMsg != "" {
-			// LeetCode's own vocabulary, verbatim — translating it would make results
-			// harder to reconcile against the website.
 			return j.StatusMsg
 		}
 		return "The judge returned no verdict."
@@ -84,9 +78,6 @@ func judgeErrorHint(err error) string {
 	}
 }
 
-// firstLine returns the first non-empty line of the first non-empty candidate. A
-// compiler's first line names the error; the rest is context that does not fit a status
-// line.
 func firstLine(candidates ...string) string {
 	for _, c := range candidates {
 		for _, line := range strings.Split(c, "\n") {

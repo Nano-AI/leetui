@@ -78,7 +78,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.moveCursorTo(len(m.rows) - 1)
 	case "esc":
 		if m.mode == modeHelp {
-			m.mode = modeBoard
+			m.closeOverlay()
 			return m, nil
 		}
 	}
@@ -99,9 +99,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case "help":
 		if m.mode == modeHelp {
-			m.mode = modeBoard
+			m.closeOverlay()
 		} else {
-			m.mode, m.helpScroll = modeHelp, 0
+			m.openOverlay(modeHelp)
+			m.helpScroll = 0
 		}
 		return m, nil
 
@@ -205,8 +206,6 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.openGit()
 
 	case "auth":
-		// Detection inside beginAuth is pure filesystem stats — no keychain, so no
-		// prompt until the user actually picks a browser.
 		return m.beginAuth()
 
 	case "open_web":

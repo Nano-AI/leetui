@@ -45,7 +45,7 @@ func docSections() []docSection {
 				{"leetui pull <p>", "lay out the problem folder"},
 				{"leetui run [p]", "run locally · exit 0 1 2"},
 				{"leetui run --watch", "re-run on save, in its own pane"},
-				{"leetui submit [p]", "to the judge — real and public"},
+				{"leetui submit [p]", "to the judge - real and public"},
 				{"leetui path <p>", "print the folder, for scripts"},
 				{"leetui image <p> [n]", "draw figure N (kitty, iTerm2)"},
 				{"leetui todo add <p>", "queue a problem from anywhere"},
@@ -76,7 +76,7 @@ func docSections() []docSection {
 			rows: [][2]string{
 				{"+", "gilds it, floats it to the top"},
 				{"-", "greys it, sinks it to the bottom"},
-				{"", "never removed — press the key to undo"},
+				{"", "never removed - press the key to undo"},
 				{"i", "all → important → unimportant"},
 				{"", "shown in the MARK column"},
 				{"", "a todo empties as you solve;"},
@@ -85,7 +85,7 @@ func docSections() []docSection {
 		},
 		{
 			name: "reading a problem",
-			note: "hidden — they spoil the approach",
+			note: "hidden - they spoil the approach",
 			rows: [][2]string{
 				{"z", "reveal tags for this problem"},
 				{"Z", "reveal its hints"},
@@ -113,14 +113,14 @@ func docSections() []docSection {
 			name: "curated lists",
 			note: "each sorts the board its own way",
 			rows: [][2]string{
-				{"P", "study plans — free, signed out"},
+				{"P", "study plans - free, signed out"},
 				{"", "Top Interview 150, LeetCode 75, SQL 50"},
 				{"", "board follows the plan's own order"},
-				{"C", "contests — free, signed out"},
+				{"C", "contests - free, signed out"},
 				{"", "board follows the contest's own order"},
 				{"", "the rail counts down while one runs"},
 				{"", "leetui contest pull <slug> lays out all four"},
-				{"", "leetui contest submit <slug> — this one scores"},
+				{"", "leetui contest submit <slug> - this one scores"},
 				{"c", "company lists, then a timeframe"},
 				{"", "board sorts by how often they ask"},
 				{"", "company lists need Premium"},
@@ -151,14 +151,15 @@ func docSections() []docSection {
 }
 
 func (m Model) openDocs() (tea.Model, tea.Cmd) {
-	m.mode, m.docsScroll = modeDocs, 0
+	m.openOverlay(modeDocs)
+	m.docsScroll = 0
 	return m, nil
 }
 
 func (m Model) handleDocsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc", "q", "ctrl+c":
-		m.mode = modeBoard
+		m.closeOverlay()
 		return m, nil
 	case "j", "down":
 		m.docsScroll++
@@ -170,7 +171,8 @@ func (m Model) handleDocsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.docsScroll = 0
 		return m, nil
 	case "?":
-		m.mode, m.helpScroll = modeHelp, 0
+		m.openOverlay(modeHelp)
+		m.helpScroll = 0
 		return m, nil
 	}
 	return m, nil
@@ -260,5 +262,5 @@ func (m Model) windowDocs(body, foot string) string {
 	start := clamp(m.docsScroll, 0, maxScroll(len(lines), room-1))
 	end := minInt(start+room-1, len(lines))
 	return strings.Join(lines[start:end], "\n") + "\n " + theme.Meta.Render(fmt.Sprintf(
-		"%d more — j k to scroll", len(lines)-end+start))
+		"%d more - j k to scroll", len(lines)-end+start))
 }

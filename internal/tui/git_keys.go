@@ -32,7 +32,7 @@ func (m Model) handleGitKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	switch key {
 	case "esc", "q", "ctrl+c":
-		m.mode = modeBoard
+		m.closeOverlay()
 		return m, nil
 
 	case "R":
@@ -61,13 +61,13 @@ func pushRefusal(g gitPane) string {
 	case g.err != nil:
 		return "No repository to push from."
 	case g.status.Detached:
-		return "HEAD is detached — check out a branch first."
+		return "HEAD is detached - check out a branch first."
 	case g.status.Upstream == "" && len(g.log) == 0:
 		return "Nothing committed yet."
 	case g.status.Upstream == "":
 		return "No remote configured. Add one, or set git.remote in your config."
 	default:
-		return "Nothing to push — the remote already has every commit."
+		return "Nothing to push - the remote already has every commit."
 	}
 }
 
@@ -92,7 +92,7 @@ func pushError(err error) string {
 		return "This branch has no upstream. Set git.remote in your config to publish it."
 	case containsAny(err.Error(), "could not read Username", "Authentication failed",
 		"terminal prompts disabled", "Permission denied"):
-		return "git could not authenticate. Push from your own shell — leetui never prompts for credentials."
+		return "git could not authenticate. Push from your own shell - leetui never prompts for credentials."
 	default:
 		return "Push failed: " + err.Error()
 	}

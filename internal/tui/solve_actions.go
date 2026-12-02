@@ -12,11 +12,6 @@ import (
 	"github.com/Nano-AI/leetui/internal/tui/theme"
 )
 
-// ready returns the selected problem, or a command explaining why it is not usable yet.
-//
-// Every solve action needs the same three things — a selected row, a cached statement,
-// and a language the problem offers — so the check lives in one place and each action
-// stays about its own job.
 func (m Model) ready() (*store.Detail, runner.Lang, tea.Cmd) {
 	if m.detail == nil || m.cursor >= len(m.rows) || m.detail.Slug != m.rows[m.cursor].Slug {
 		return nil, m.lang, status("Still loading this problem.", false)
@@ -32,10 +27,6 @@ func (m Model) ready() (*store.Detail, runner.Lang, tea.Cmd) {
 	return m.detail, m.lang, nil
 }
 
-// startEdit lays out the problem folder and opens the solution in the editor.
-//
-// With no editor chosen yet, this opens the picker instead of guessing. Guessing is how
-// someone ends up in vi without knowing how to leave.
 func (m Model) startEdit() (tea.Model, tea.Cmd) {
 	d, lang, bail := m.ready()
 	if bail != nil {
@@ -48,7 +39,6 @@ func (m Model) startEdit() (tea.Model, tea.Cmd) {
 	return m, m.editCmd(d, lang)
 }
 
-// openEditorPicker lists the editors installed on this machine.
 func (m Model) openEditorPicker() (tea.Model, tea.Cmd) {
 	m.editors = editor.Detect()
 	if len(m.editors) == 0 {
@@ -58,10 +48,6 @@ func (m Model) openEditorPicker() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// startRun executes the solution locally.
-//
-// Languages with no local driver are routed to the judge rather than refused — that is
-// a routing decision, not a failure (D-004).
 func (m Model) startRun() (tea.Model, tea.Cmd) {
 	d, lang, bail := m.ready()
 	if bail != nil {
@@ -70,7 +56,6 @@ func (m Model) startRun() (tea.Model, tea.Cmd) {
 	if m.running {
 		return m, status("Already running.", false)
 	}
-	// And running claims it back.
 	m.queueOnTop = false
 
 	if !m.engine.Supports(lang) {
@@ -89,7 +74,6 @@ func (m Model) startRun() (tea.Model, tea.Cmd) {
 	return m, tea.Batch(m.runLocalCmd(d, lang), status("Running "+lang.Display+"…", false))
 }
 
-// startSubmit sends the solution to the judge and puts a flap in the queue.
 func (m Model) startSubmit() (tea.Model, tea.Cmd) {
 	d, lang, bail := m.ready()
 	if bail != nil {
@@ -111,7 +95,7 @@ func (m *Model) pushQueue(d *store.Detail, lang runner.Lang, flapText, note stri
 	m.enterProblem()
 	m.queueOnTop = true
 
-	flap := components.NewFlap(m.nextFlapID, theme.Display(flapText), theme.Amber)
+	flap := components.NewFlap(m.nextFlapID, flapText, theme.Amber)
 	m.nextFlapID++
 
 	m.dropNotes()

@@ -103,7 +103,7 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 
 	case "help":
 		m = m.closePalette()
-		m.mode = modeHelp
+		m.openOverlay(modeHelp)
 		return m, nil
 
 	case "settings":
@@ -119,7 +119,7 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		return m.openGit()
 
 	default:
-		m.palette.err = fmt.Sprintf("no command %q — try docs, set, settings, sync, git, help", verb)
+		m.palette.err = fmt.Sprintf("no command %q - try docs, set, settings, sync, git, help", verb)
 		return m, nil
 	}
 }

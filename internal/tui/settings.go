@@ -22,7 +22,7 @@ import (
 // second text-entry path here that would have to re-implement validation.
 
 func (m Model) openSettings() (tea.Model, tea.Cmd) {
-	m.mode = modeSettings
+	m.openOverlay(modeSettings)
 	m.settingsIdx = 0
 	return m, nil
 }
@@ -32,7 +32,7 @@ func (m Model) handleSettingsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	switch msg.String() {
 	case "esc", "q", "ctrl+c":
-		m.mode = modeBoard
+		m.closeOverlay()
 		return m, nil
 
 	case "j", "down":
@@ -55,7 +55,7 @@ func (m Model) handleSettingsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		s := rows[m.settingsIdx]
 		if s.Kind != config.KindBool {
 			// Values need typing, and the palette already knows how to validate one.
-			m.mode = modeBoard
+			m.closeOverlay()
 			model, cmd := m.openPalette()
 			mm := model.(Model)
 			mm.palette.input.SetValue("set " + s.Key + " " + s.Get(&mm.cfg))

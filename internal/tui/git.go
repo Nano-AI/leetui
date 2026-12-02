@@ -9,7 +9,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/Nano-AI/leetui/internal/leetcode"
+	"github.com/Nano-AI/leetui/internal/runner"
 	"github.com/Nano-AI/leetui/internal/solve"
+	"github.com/Nano-AI/leetui/internal/store"
 	"github.com/Nano-AI/leetui/internal/vcs"
 )
 
@@ -66,7 +68,7 @@ type (
 
 // openGit switches to the repository view and starts the read.
 func (m Model) openGit() (tea.Model, tea.Cmd) {
-	m.mode = modeGit
+	m.openOverlay(modeGit)
 	m.git = gitPane{loading: true}
 	return m, m.loadGit()
 }
@@ -137,18 +139,14 @@ func (m Model) pushGit() tea.Cmd {
 	}
 }
 
-// commitAccepted commits a solution the judge has just accepted.
-//
-// Returns nil when the feature is off or there is nothing identifying the problem, so
-// the caller can batch it unconditionally.
-func (m Model) commitAccepted(j leetcode.Judgement) tea.Cmd {
-	if !m.cfg.Git.CommitOnAccepted || m.detail == nil {
+func (m Model) commitAccepted(d *store.Detail, lang runner.Lang, j leetcode.Judgement) tea.Cmd {
+	if !m.cfg.Git.CommitOnAccepted {
 		return nil
 	}
 	root, git := m.cfg.Workspace, m.cfg.Git
 	s := solve.Solved{
-		ID: m.detail.NumericID, Slug: m.detail.Slug, Title: m.detail.Title,
-		Lang: m.lang.Display, Filename: m.lang.Filename(),
+		ID: d.NumericID, Slug: d.Slug, Title: d.Title,
+		Lang: lang.Display, Filename: lang.Filename(),
 		Runtime: j.Runtime, Percentile: j.RuntimePercentile,
 	}
 

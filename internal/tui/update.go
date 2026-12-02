@@ -130,14 +130,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleContentMsg(msg)
 
 	case browserImportMsg:
+		// import abandoned when the panel closed
+		if msg.from.Label() != m.importing {
+			return m, nil
+		}
 		m.importing = ""
 		if msg.err != nil {
 			m.authErr = browserImportHint(msg.from, msg.err)
 			return m, nil
 		}
-		// Imported cookies go through the same check as typed ones. A browser profile
-		// can hold a session that expired weeks ago, and reading it successfully says
-		// nothing about whether LeetCode still honours it.
 		m.importedFrom = msg.from.Label()
 		m.authVerify = true
 		return m, m.verifyCredentials(msg.creds, authSourceImport)

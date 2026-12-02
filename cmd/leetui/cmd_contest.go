@@ -147,7 +147,7 @@ func contestShow(a *app, slug string) (int, error) {
 	if len(qs) == 0 {
 		// The normal state before the start, and worth saying plainly rather than
 		// printing an empty list that reads as a failure.
-		fmt.Fprintf(os.Stderr, "no problems yet — they open at %s\n",
+		fmt.Fprintf(os.Stderr, "no problems yet - they open at %s\n",
 			c.Start().Local().Format("15:04"))
 		return exitOK, nil
 	}
@@ -175,7 +175,7 @@ func contestPull(a *app, slug, langFlag string) (int, error) {
 		return exitProblem, err
 	}
 	if len(qs) == 0 {
-		return exitProblem, fmt.Errorf("%s has no problems yet — they open at %s",
+		return exitProblem, fmt.Errorf("%s has no problems yet - they open at %s",
 			c.Slug, c.Start().Local().Format("15:04"))
 	}
 
@@ -208,7 +208,7 @@ func contestPull(a *app, slug, langFlag string) (int, error) {
 		// Every one failing means the statements are not readable yet, not that the
 		// workspace is broken. During a live contest that is worth naming, because the
 		// browser is right there and works.
-		return exitProblem, fmt.Errorf("no problem in %s could be laid out — "+
+		return exitProblem, fmt.Errorf("no problem in %s could be laid out - "+
 			"the statements may not be readable from the API yet; "+
 			"they are at https://leetcode.com/contest/%s/", c.Slug, c.Slug)
 	}
@@ -219,10 +219,6 @@ func contestPull(a *app, slug, langFlag string) (int, error) {
 	return exitOK, nil
 }
 
-// contestSubmit sends one solution to the CONTEST judge.
-//
-// The problem argument may be omitted when run from inside a problem's folder, the same
-// way `leetui submit` may be.
 func contestSubmit(a *app, contest, problem, langFlag string) (int, error) {
 	if contest == "" {
 		return exitProblem, fmt.Errorf("usage: leetui contest submit <contest> [problem]")
@@ -239,9 +235,7 @@ func contestSubmit(a *app, contest, problem, langFlag string) (int, error) {
 		return exitProblem, err
 	}
 
-	// The question id comes from the contest table, not from problems. During a live
-	// contest the problem is not in the problem set, so the contest's own record of its
-	// internal id is the only place it exists on this machine.
+	// questionId only lives in the contest table while the contest runs
 	qs, err := a.store.ContestQuestions(ctx, contest)
 	if err != nil {
 		return exitProblem, err
@@ -304,32 +298,15 @@ func contestSubmit(a *app, contest, problem, langFlag string) (int, error) {
 	return exit, nil
 }
 
-// warnUnregistered says so, loudly, when this account is not signed up for a contest it
-// is about to be worked on.
-//
-// This is the highest-value thing the tool can say. An unregistered submission is judged,
-// comes back Accepted, and scores nothing — the same silent failure the separate submit
-// endpoint exists to prevent, one level up. LeetCode has no registration API, so this is
-// checked and reported rather than fixed: the button is on the contest page.
-//
-// Silent when it cannot tell. Signed out the endpoint refuses, and an unanswerable
-// question must not become a warning that cries wolf.
 func warnUnregistered(ctx context.Context, a *app, c store.Contest) {
 	if c.PhaseAt(time.Now()) == leetcode.PhaseEnded {
 		return
 	}
 
-	// The session has to be confirmed live FIRST, because the contest endpoint reports
-	// `registered: false` for an expired one instead of refusing it. Skipping this check
-	// turns every stale cookie into a confident, wrong "not registered" — which is worse
-	// than saying nothing, since the user goes and looks at a page that says Registered
-	// and stops believing the tool.
-	//
-	// An expired session is also the more urgent of the two problems: nothing can be
-	// submitted at all until it is fixed.
+	// contest endpoint answers registered false for an expired session instead of refusing
 	st, err := a.client.Status(ctx)
 	if err != nil && !errors.Is(err, leetcode.ErrSessionExpired) {
-		return // A failed lookup cannot establish the account's state.
+		return
 	}
 	if errors.Is(err, leetcode.ErrSessionExpired) || !st.IsSignedIn {
 		fmt.Fprintf(os.Stderr,

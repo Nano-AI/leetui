@@ -25,7 +25,7 @@ func helpGroups() []helpGroup {
 			{"enter", "open in the detail pane"},
 		}},
 		{"list", [][2]string{
-			{"m", "mark this problem — add it to your list"},
+			{"m", "mark this problem - add it to your list"},
 			{"M", "show just your list, oldest first"},
 			{"", "leetui todo add <problem> does it from a script"},
 		}},
@@ -35,7 +35,7 @@ func helpGroups() []helpGroup {
 			{"u", "cycle all → unsolved → solved"},
 			{"p", "cycle all → premium → free"},
 			{"0 esc", "clear every filter"},
-			{"z Z", "reveal tags / hints — hidden, they spoil the approach"},
+			{"z Z", "reveal tags / hints - hidden, they spoil the approach"},
 		}},
 		{"solve", [][2]string{
 			{"f", "create the solution file, then open it yourself"},
@@ -47,16 +47,16 @@ func helpGroups() []helpGroup {
 			{"", "saving re-runs the tests; leetui run -w for a pane of its own"},
 		}},
 		{"worth redoing", [][2]string{
-			{"+", "important — gilds it, floats it to the top"},
-			{"-", "unimportant — greys it, sinks it to the bottom"},
+			{"+", "important - gilds it, floats it to the top"},
+			{"-", "unimportant - greys it, sinks it to the bottom"},
 			{"", "never removed; press the key again to undo"},
 			{"i", "cycle all → important → unimportant"},
 			{"", "a verdict survives solving, unlike a todo"},
 			{"", "leetui mark up <problem> from a script"},
 		}},
 		{"lists", [][2]string{
-			{"P", "study plans — Top Interview 150 and friends, free"},
-			{"C", "contests — the schedule, and a countdown while one runs"},
+			{"P", "study plans - Top Interview 150 and friends, free"},
+			{"C", "contests - the schedule, and a countdown while one runs"},
 			{"c", "browse company lists, then a timeframe"},
 			{"", "each one sorts the board by its own order"},
 		}},
@@ -65,9 +65,9 @@ func helpGroups() []helpGroup {
 			{"t T", "start-stop the timer, reset it"},
 		}},
 		{"do", [][2]string{
-			{"S", "sync problems — press again to pause"},
-			{"v", "the repository — accepted commits itself"},
-			{":", "command line — :set default_lang go"},
+			{"S", "sync problems - press again to pause"},
+			{"v", "the repository - accepted commits itself"},
+			{":", "command line - :set default_lang go"},
 			{"D", "the reference: everything leetui can do"},
 			{"V", "settings"},
 			{"", "pushing lives in there, and asks first"},
@@ -144,17 +144,22 @@ func (m Model) windowHelp(body, foot string) string {
 
 	shown := strings.Join(lines[start:end], "\n")
 	return shown + "\n " + theme.Meta.Render(fmt.Sprintf(
-		"%d more — j k to scroll", len(lines)-end+start))
+		"%d more - j k to scroll", len(lines)-end+start))
 }
 
 func renderHelpGroup(g helpGroup, ruleWidth int) string {
 	var b strings.Builder
 	b.WriteString("\n " + theme.Utility.Render(theme.UtilityText(g.name)) + " " +
 		theme.Rule.Render(strings.Repeat(theme.Chars().DashRule, maxInt(ruleWidth-len(g.name)-3, 1))) + "\n")
+	const indent = 15
 	for _, r := range g.rows {
+		desc := wrapPlain(r[1], ruleWidth-indent)
 		b.WriteString(fmt.Sprintf("   %s  %s\n",
 			theme.Label.Width(10).Render(r[0]),
-			theme.Body.Render(r[1])))
+			theme.Body.Render(desc[0])))
+		for _, more := range desc[1:] {
+			b.WriteString(strings.Repeat(" ", indent) + theme.Body.Render(more) + "\n")
+		}
 	}
 	return b.String()
 }
