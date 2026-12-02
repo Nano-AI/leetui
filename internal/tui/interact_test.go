@@ -94,7 +94,7 @@ func TestNoColorStillDistinguishesVerdicts(t *testing.T) {
 func TestFlipSettles(t *testing.T) {
 	f := components.NewFlap(1, "PENDING", theme.Amber)
 
-	cmd := f.FlipTo(theme.Display("accepted"), theme.AC)
+	cmd := f.FlipTo("accepted", theme.AC)
 	if cmd == nil {
 		t.Fatal("FlipTo returned no command; the animation would never start")
 	}
@@ -109,7 +109,7 @@ func TestFlipSettles(t *testing.T) {
 	if f.Flipping() {
 		t.Fatal("flap never settled — a stuck flap reads as a hung submission")
 	}
-	if want := theme.Display("accepted"); f.Text() != want {
+	if want := "accepted"; f.Text() != want {
 		t.Errorf("settled on %q, want %q", f.Text(), want)
 	}
 }
@@ -119,13 +119,13 @@ func TestReduceMotionSettlesInstantly(t *testing.T) {
 	t.Cleanup(func() { components.ReduceMotion = false })
 
 	f := components.NewFlap(1, "PENDING", theme.Amber)
-	if cmd := f.FlipTo(theme.Display("accepted"), theme.AC); cmd != nil {
+	if cmd := f.FlipTo("accepted", theme.AC); cmd != nil {
 		t.Error("FlipTo issued an animation command with ReduceMotion set")
 	}
 	if f.Flipping() {
 		t.Error("flap is animating with ReduceMotion set")
 	}
-	if want := theme.Display("accepted"); f.Text() != want {
+	if want := "accepted"; f.Text() != want {
 		t.Errorf("text is %q, want %q", f.Text(), want)
 	}
 }

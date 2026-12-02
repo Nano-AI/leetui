@@ -48,6 +48,18 @@ func (m *Model) enterProblem() {
 	m.focus = paneDetail
 }
 
+// overlay opened over another overlay closes to the screen under both
+func (m *Model) openOverlay(overlay mode) {
+	if m.mode == modeBoard || m.mode == modeSolve {
+		m.overlayReturn = m.mode
+	}
+	m.mode = overlay
+}
+
+func (m *Model) closeOverlay() {
+	m.mode = m.overlayReturn
+}
+
 // cycleFocus moves between panes, over only the panes the current screen actually has.
 //
 // On the list there is one pane, so tab does nothing rather than moving focus somewhere

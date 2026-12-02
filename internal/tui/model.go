@@ -36,6 +36,7 @@ type Model struct {
 
 	width, height int
 	mode          mode
+	overlayReturn mode
 	focus         pane
 
 	// todo holds the slugs on the user's list, so a row can be marked without a query
@@ -130,7 +131,6 @@ type Model struct {
 	authReveal bool // unmasked, so a bad paste can actually be seen
 	authVerify bool // a check against LeetCode is in flight
 	authErr    string
-	authReturn mode
 	browsers   []auth.Browser
 	browserIdx int    // highlighted row in the browser list
 	importing  string // label of the browser currently being read, if any

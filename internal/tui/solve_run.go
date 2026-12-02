@@ -15,7 +15,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// runLocalCmd generates a driver and runs the solution against its test cases.
 func (m Model) runLocalCmd(d *store.Detail, lang runner.Lang) tea.Cmd {
 	engine := m.engine
 	model := m
@@ -52,10 +51,6 @@ func (m Model) runLocalCmd(d *store.Detail, lang runner.Lang) tea.Cmd {
 	}
 }
 
-// submitCmd sends the solution to the judge and polls until it resolves.
-//
-// Progress arrives as separate messages so the queue's flap can animate through
-// PENDING -> JUDGING -> the verdict rather than jumping straight to the answer.
 func (m Model) submitCmd(d *store.Detail, lang runner.Lang, flapID int) tea.Cmd {
 	client := m.client
 	model := m
@@ -64,42 +59,41 @@ func (m Model) submitCmd(d *store.Detail, lang runner.Lang, flapID int) tea.Cmd 
 		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 		defer cancel()
 
+		notSent := func(err error) judgeMsg {
+			return judgeMsg{flapID: flapID, detail: d, lang: lang, err: err}
+		}
+
 		_, file, err := model.prepare(ctx, d, lang)
 		if err != nil {
-			return judgeMsg{flapID: flapID, err: err}
+			return notSent(err)
 		}
 		raw, err := os.ReadFile(file)
 		if err != nil {
-			return judgeMsg{flapID: flapID, err: fmt.Errorf("read solution: %w", err)}
+			return notSent(fmt.Errorf("read solution: %w", err))
 		}
-		// Only the marked region goes to the judge. The rest of the file is local
-		// scaffolding — imports and a package clause LeetCode supplies itself, and would
-		// reject as a duplicate.
+		// LeetCode rejects the scaffolding around the marked region as duplicate
 		code := runner.ExtractCode(lang, string(raw))
 		if strings.TrimSpace(code) == "" {
-			return judgeMsg{flapID: flapID,
-				err: fmt.Errorf("nothing to submit: %s is empty between its markers", lang.Filename())}
+			return notSent(fmt.Errorf("nothing to submit: %s is empty between its markers", lang.Filename()))
 		}
 
-		// questionId, never the frontend id — they are different numbers and the judge
-		// takes the internal one.
+		// judge wants internal questionId not frontend id
 		if d.QuestionID == "" {
-			return judgeMsg{flapID: flapID, err: fmt.Errorf("%s has no questionId cached; reopen it first", d.Slug)}
+			return notSent(fmt.Errorf("%s has no questionId cached; reopen it first", d.Slug))
 		}
 
 		id, err := client.Submit(ctx, leetcode.Submission{
 			Slug: d.Slug, QuestionID: d.QuestionID, Lang: lang.Slug, Code: code,
 		})
 		if err != nil {
-			return judgeMsg{flapID: flapID, err: err}
+			return notSent(err)
 		}
 
 		j, err := client.Poll(ctx, id, nil)
-		return judgeMsg{flapID: flapID, judgement: j, err: err, submitted: true}
+		return judgeMsg{flapID: flapID, detail: d, lang: lang, judgement: j, err: err, submitted: true}
 	}
 }
 
-// verdictOf maps the judge's numeric result onto the theme's verdict vocabulary.
 func verdictOf(j leetcode.Judgement) theme.Verdict {
 	switch j.StatusCode {
 	case leetcode.VerdictAccepted:

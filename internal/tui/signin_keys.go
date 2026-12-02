@@ -6,13 +6,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// The sign-in form's focus ring.
-//
-// The browser list is a focus position rather than a set of always-live digit shortcuts.
-// That is what makes the form safe to type into: the previous version treated a bare
-// 1-9 as "import from browser number N" whenever the field was empty, so a csrftoken
-// that happens to start with a digit, entered by hand rather than pasted, would fire an
-// import the user never asked for. With a ring, a digit inside a field is always a digit.
 const (
 	authFocusBrowsers = iota
 	authFocusSession
@@ -20,14 +13,12 @@ const (
 	authFocusCount
 )
 
-// Field indices into Model.authFields.
 const (
 	authFieldSession = iota
 	authFieldCSRF
 	authFieldCount
 )
 
-// authFieldForFocus maps a focus position to the field it edits, if any.
 func authFieldForFocus(focus int) (int, bool) {
 	switch focus {
 	case authFocusSession:
@@ -38,14 +29,8 @@ func authFieldForFocus(focus int) (int, bool) {
 	return 0, false
 }
 
-// beginAuth opens the sign-in panel.
-//
-// Focus starts on the browser list when there is one, because importing is one keypress
-// and typing two cookies by hand is not. With no browsers detected the list is not worth
-// a stop on the ring, so focus starts in the first field.
 func (m Model) beginAuth() (Model, tea.Cmd) {
-	m.authReturn = m.mode
-	m.mode = modeAuth
+	m.openOverlay(modeAuth)
 	m.authErr = ""
 	m.importing = ""
 	m.authReveal = false
@@ -66,7 +51,6 @@ func (m Model) beginAuth() (Model, tea.Cmd) {
 	return m.applyAuthFocus(), textinput.Blink
 }
 
-// applyAuthFocus makes exactly one field hold the cursor.
 func (m Model) applyAuthFocus() Model {
 	for i := range m.authFields {
 		m.authFields[i].Blur()
@@ -77,7 +61,6 @@ func (m Model) applyAuthFocus() Model {
 	return m
 }
 
-// authFocusStart is the first position on the ring, skipping an empty browser list.
 func (m Model) authFocusStart() int {
 	if len(m.browsers) == 0 {
 		return authFocusSession
@@ -85,7 +68,6 @@ func (m Model) authFocusStart() int {
 	return authFocusBrowsers
 }
 
-// moveAuthFocus steps the ring by delta, wrapping, skipping an absent browser list.
 func (m Model) moveAuthFocus(delta int) Model {
 	start := m.authFocusStart()
 	span := authFocusCount - start
@@ -94,12 +76,13 @@ func (m Model) moveAuthFocus(delta int) Model {
 	return m.applyAuthFocus()
 }
 
-// closeAuth abandons sign-in, clearing both secrets out of memory on the way.
 func (m Model) closeAuth() Model {
-	m.mode = m.authReturn
+	m.closeOverlay()
 	m.authErr = ""
 	m.authVerify = false
 	m.authReveal = false
+	m.importing = ""
+	m.importedFrom = ""
 	for i := range m.authFields {
 		m.authFields[i].Blur()
 		m.authFields[i].SetValue("")
@@ -107,7 +90,6 @@ func (m Model) closeAuth() Model {
 	return m
 }
 
-// authCreds is what is currently in the form, cleaned.
 func (m Model) authCreds() auth.Credentials {
 	return auth.Credentials{
 		Session: auth.Clean(m.authFields[authFieldSession].Value()),
@@ -118,8 +100,6 @@ func (m Model) authCreds() auth.Credentials {
 func (m Model) handleAuthKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 
-	// A verification is in flight. Let the user back out, but do not let a second one
-	// start on top of it or let the fields change under the request that is checking them.
 	if m.authVerify {
 		if key == "esc" || key == "ctrl+c" {
 			return m.closeAuth(), nil
@@ -132,8 +112,6 @@ func (m Model) handleAuthKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.closeAuth(), nil
 
 	case "tab", "shift+tab", "up", "down":
-		// Up and down double as list navigation while the browser list holds focus,
-		// which is what the arrows mean everywhere else in the app.
 		if m.authFocus == authFocusBrowsers && (key == "up" || key == "down") {
 			return m.moveBrowserCursor(key), nil
 		}
@@ -143,8 +121,6 @@ func (m Model) handleAuthKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.moveAuthFocus(1), nil
 
 	case "ctrl+r":
-		// Reveal both fields together. Unmasking one at a time would invite comparing a
-		// visible value against a masked one, which is the check the user cannot do.
 		m.authReveal = !m.authReveal
 		echo := textinput.EchoPassword
 		if m.authReveal {
@@ -165,8 +141,6 @@ func (m Model) handleAuthKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.submitAuth()
 	}
 
-	// Digits pick a browser only while the list holds focus. Inside a field they are
-	// ordinary characters, which is what makes a csrftoken beginning with one safe.
 	if m.authFocus == authFocusBrowsers && len(key) == 1 && key[0] >= '1' && key[0] <= '9' {
 		if n := int(key[0] - '1'); n < len(m.browsers) {
 			return m.importFromBrowser(m.browsers[n])
@@ -182,10 +156,6 @@ func (m Model) handleAuthKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.authFields[field], cmd = m.authFields[field].Update(msg)
 
-	// Smart paste. If what landed in this field turns out to be a whole cookie header,
-	// a cURL command, or a JSON export, split it across both fields rather than making
-	// the user do it. Either field accepts it, because the user has no reason to know
-	// which one we would have preferred.
 	if creds, ok := auth.Sniff(m.authFields[field].Value()); ok {
 		m.authFields[authFieldSession].SetValue(creds.Session)
 		m.authFields[authFieldCSRF].SetValue(creds.CSRF)
@@ -205,8 +175,6 @@ func (m Model) moveBrowserCursor(key string) Model {
 	limit := minInt(len(m.browsers), authMaxBrowsers)
 	if key == "up" {
 		if m.browserIdx == 0 {
-			// Off the top of the list is into the fields, so the ring stays traversable
-			// with the arrows alone.
 			m.authFocus = authFocusCSRF
 			return m.applyAuthFocus()
 		}
@@ -221,17 +189,9 @@ func (m Model) moveBrowserCursor(key string) Model {
 	return m
 }
 
-// submitAuth verifies the form against LeetCode, and only then stores it.
-//
-// Verifying first is the point. Storing whatever parses and reporting success meant a
-// typo'd or expired cookie produced a cheerful "Signed in" and then failed later, mid
-// action, as "Session expired", at which point the user has no reason to connect the
-// failure to what they typed minutes ago.
 func (m Model) submitAuth() (tea.Model, tea.Cmd) {
 	creds := m.authCreds()
 
-	// An empty field is a step the user has not reached yet, not a mistake worth an
-	// error message. Send them to it.
 	if creds.Session == "" {
 		m.authFocus = authFocusSession
 		return m.applyAuthFocus(), nil
@@ -241,7 +201,6 @@ func (m Model) submitAuth() (tea.Model, tea.Cmd) {
 		return m.applyAuthFocus(), nil
 	}
 
-	// Write back the cleaned values so the form shows what will actually be sent.
 	m.authFields[authFieldSession].SetValue(creds.Session)
 	m.authFields[authFieldCSRF].SetValue(creds.CSRF)
 

@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/Nano-AI/leetui/internal/tui/theme"
 )
 
@@ -163,6 +165,48 @@ func TestDifficultyUsesLeetCodesColours(t *testing.T) {
 	for _, rgb := range []string{"28;186;186", "255;183;0", "246;55;55"} {
 		if !strings.Contains(out, rgb) {
 			t.Errorf("the board never renders rgb(%s)", rgb)
+		}
+	}
+}
+
+func TestOverlaysCloseToTheScreenTheyWereOpenedFrom(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	screens := []struct {
+		name string
+		mode mode
+		keys []tea.Msg
+	}{
+		{"board", modeBoard, nil},
+		{"problem", modeSolve, []tea.Msg{key("enter")}},
+	}
+	overlays := []struct {
+		name string
+		keys []tea.Msg
+	}{
+		{"help", []tea.Msg{key("?")}},
+		{"settings", []tea.Msg{key("V")}},
+		{"docs", []tea.Msg{key("D")}},
+		{"git", []tea.Msg{key("v")}},
+		{"sign-in", []tea.Msg{key("a")}},
+		{"help over docs", []tea.Msg{key("D"), key("?")}},
+		{"sign-in over help", []tea.Msg{key("?"), key("a")}},
+	}
+	for _, screen := range screens {
+		for _, overlay := range overlays {
+			t.Run(overlay.name+" from "+screen.name, func(t *testing.T) {
+				m := drive(t, boot(t, true, 140, 40), screen.keys...)
+				if m.mode != screen.mode {
+					t.Fatalf("did not reach the %s: mode %v", screen.name, m.mode)
+				}
+				m = drive(t, m, overlay.keys...)
+				if m.mode == screen.mode {
+					t.Fatalf("%s did not open", overlay.name)
+				}
+				m = drive(t, m, key("esc"))
+				if m.mode != screen.mode {
+					t.Errorf("closing %s landed on mode %v, want the %s", overlay.name, m.mode, screen.name)
+				}
+			})
 		}
 	}
 }

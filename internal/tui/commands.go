@@ -147,11 +147,6 @@ func (m Model) importFromBrowser(b auth.Browser) (tea.Model, tea.Cmd) {
 	}
 }
 
-// browserImportHint turns an import failure into something the user can act on.
-//
-// The common cases are "you are not signed in there", "you declined the keychain
-// prompt", and, on Linux, "this profile is encrypted with a key we cannot reach".
-// None of them is served by showing a raw error.
 func browserImportHint(b auth.Browser, err error) string {
 	msg := err.Error()
 	switch {
@@ -161,15 +156,11 @@ func browserImportHint(b auth.Browser, err error) string {
 	case strings.Contains(msg, "keychain"):
 		return "Keychain access denied. Allow it, or enter the cookies below."
 
-	// Chromium on Linux encrypts its cookie store with a key held in the Secret
-	// Service, and falls back to a fixed passphrase when there is none. Decrypting a
-	// profile written under the other assumption fails deep in the cipher, so what
-	// surfaces is "bad padding" — true, and useless. Say what it means instead.
+	// Linux Chromium key mismatch surfaces as bad padding
 	case strings.Contains(msg, "bad padding"), strings.Contains(msg, "unsupported cookie encryption"):
 		return "Cannot decrypt " + b.Label() + " cookies on this machine. Enter them below."
 
-	// No Secret Service at all, which is the ordinary case on a headless box or over
-	// SSH. The raw godbus text names an interface the user has never heard of.
+	// no Secret Service on a headless box or over SSH
 	case strings.Contains(msg, "org.freedesktop.secrets"), strings.Contains(msg, "session bus"):
 		return "No keychain on this machine to unlock " + b.Label() + ". Enter them below."
 
@@ -178,8 +169,6 @@ func browserImportHint(b auth.Browser, err error) string {
 	}
 }
 
-// authSource records which route produced a set of credentials, so the confirmation
-// can say where they came from after the round trip that verifies them.
 type authSource int
 
 const (
@@ -187,11 +176,6 @@ const (
 	authSourceImport
 )
 
-// verifyCredentials asks LeetCode whether these cookies actually work.
-//
-// It builds a throwaway client rather than calling SetCredentials on the live one, so
-// an unverified session never becomes the one the rest of the app is using. If the
-// check fails, there is nothing to roll back.
 func (m Model) verifyCredentials(c auth.Credentials, src authSource) tea.Cmd {
 	cl := m.client.WithSession(c)
 	return func() tea.Msg {
@@ -203,8 +187,6 @@ func (m Model) verifyCredentials(c auth.Credentials, src authSource) tea.Cmd {
 	}
 }
 
-// authVerifyTimeout bounds the check. Short, because the user is waiting on it with a
-// half-finished form on screen and a slow answer is worse than a retry.
 const authVerifyTimeout = 15 * time.Second
 
 func (m Model) loadAccount() tea.Cmd {

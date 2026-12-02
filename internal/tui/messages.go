@@ -148,6 +148,8 @@ type (
 	// judgeMsg carries a submission's outcome.
 	judgeMsg struct {
 		flapID    int
+		detail    *store.Detail
+		lang      runner.Lang
 		judgement leetcode.Judgement
 		err       error
 		submitted bool

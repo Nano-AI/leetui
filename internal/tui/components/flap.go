@@ -2,10 +2,12 @@
 package components
 
 import (
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/Nano-AI/leetui/internal/tui/theme"
 )
@@ -119,6 +121,13 @@ func (f Flap) Flipping() bool { return f.frame >= 0 }
 // Text returns the settled content, ignoring any in-progress flip.
 func (f Flap) Text() string { return f.text }
 
+func (f Flap) Face(width int) string {
+	if spaced := theme.Display(f.text); ansi.StringWidth(spaced) <= width {
+		return spaced
+	}
+	return strings.ToUpper(f.text)
+}
+
 // View renders the flap padded to width.
 //
 // Mid-flip the cell is amber rather than its target color: the system is still speaking,
@@ -132,8 +141,7 @@ func (f Flap) View(width int) string {
 			Foreground(f.color).
 			Bold(true).
 			Width(width).
-			MaxWidth(width).
-			Render(f.text)
+			Render(ansi.Truncate(f.Face(width), width, ""))
 	}
 
 	shear := repeat(flipFrames[f.frame], width)
